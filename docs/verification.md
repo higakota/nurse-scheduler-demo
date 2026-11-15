@@ -2,7 +2,7 @@
 
 ## 現在確認していること
 
-公開サンプルでは、Windows / Python 3.13で521件の自動テストが通っています。実在する職員・勤務表はテストに使わず、一時DBと仮名を使います。
+公開サンプルでは、Windows / Python 3.13で553件の自動テストが通っています。実在する職員・勤務表はテストに使わず、一時DBと仮名を使います。
 
 | 分類 | 例 | テスト |
 |---|---|---|
@@ -16,7 +16,7 @@
 | 公開体験版 | 別ブラウザのデータとバックアップを分離、本人のみ初期化 | [test_web_demo.py](../tests/test_web_demo.py) |
 | サンプル | 架空DB初期化、Excel解析、作成結果、画面表示 | [test_portfolio_demo.py](../tests/test_portfolio_demo.py) |
 
-件数は現時点の実行結果であり、過去の各コミットで521件通ったという意味ではありません。機能追加・修正に合わせてテストも追加しています。
+件数は現時点の実行結果であり、過去の各コミットで553件通ったという意味ではありません。機能追加・修正に合わせてテストも追加しています。
 
 ## 再実行
 
@@ -52,4 +52,14 @@
 
 ## 自動実行
 
-GitHub ActionsのWindows / Python 3.13で、依存関係のインストール、pip check、全テスト、初回サンプル初期化とホーム表示を実行する。[成功した実行記録](https://github.com/higakota/nurse-scheduler-demo/actions/runs/39758385684)と[最新の実行一覧](https://github.com/higakota/nurse-scheduler-demo/actions/workflows/tests.yml)を公開している。
+GitHub ActionsのWindows / Python 3.13・3.14で、依存関係のインストール、pip check、全テスト、初回サンプル初期化とホーム表示を実行する。[成功した実行記録](https://github.com/higakota/nurse-scheduler-demo/actions/runs/39758385684)と[最新の実行一覧](https://github.com/higakota/nurse-scheduler-demo/actions/workflows/tests.yml)を公開している。
+
+
+## Smart App Controlへの対応（2026-11-15）
+
+実用側での起動ブロックを調査し、公式Pythonと純粋PythonのアプリをPC内で動かす配布方式を追加した。
+公開版はWindows / Python 3.13で553件、実用側は通常版の公式Python 3.14.10と同梱依存で541件のテストに合格している。
+Python関連39ファイルの署名確認、Tcl/Tkを使わない管理画面、旧版DBの上書き防止を含む。
+実用側の架空データでは、ブラウザで初回設定・移行・勤務表更新・保存・Excel読取・PDF印刷・再起動を確認した。
+使用者のWindows 11 PCでSmart App Controlを有効にしたまま動くかは未確認である。
+[調査と検証範囲](smart-app-control.md)／[配布のテスト](../tests/test_python_distribution.py)／[管理画面のテスト](../tests/test_python_manager.py)
