@@ -1,3 +1,4 @@
+from meeting_rules import is_noon
 """保存済みの月別入力を読み取って表示する。勤務表の生成・条件変更はしない。"""
 import calendar
 import json
@@ -38,7 +39,7 @@ def register_input_review(app, connect_db):
             iso = day.isoformat()
             closure = monthly.get("closures", {}).get(iso)
             closed = "日曜・休診" if day.weekday() == 6 else {"holiday":"祝日・休診", "year_end":"年末年始・休診"}.get(closure, "")
-            meetings = [dict(title=m.get("title", "名称未設定"),
+            meetings = [dict(title=("昼：" if is_noon(m) else "午後：")+m.get("title", "名称未設定"),
                              participants=[names.get(str(i), "未登録スタッフ（ID " + str(i) + "）") for i in m.get("participants", [])])
                         for m in monthly.get("meetings", []) if m.get("date") == iso]
             visits = []

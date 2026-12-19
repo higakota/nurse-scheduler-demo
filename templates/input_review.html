@@ -17,11 +17,11 @@
 <section id="daily-inputs"><h2>医師予定・休診日・会議</h2>
 <div class="review-jump"><a href="{{ url_for('doctor_import',month=month) }}">医師予定を修正する →</a><a href="{{ url_for('monthly_settings',month=month,_anchor='closures') }}">休診日を修正する →</a><a href="{{ url_for('monthly_settings',month=month,_anchor='meetings') }}">会議を修正する →</a></div>
 <p class="{{ 'hint' if reviewed else 'error' }}">{{ '医師予定：確認して保存済み' if reviewed else ('医師予定：再確認が必要です' if has_doctors else '医師予定：未登録です') }}</p>
-<p class="hint">医師名は保存されている内容をそのまま表示します。休診と医師名が重なっている場合は、元の入力を確認してください。会議は午後の予定です。</p>
+<p class="hint">医師名は保存されている内容をそのまま表示します。休診と医師名が重なっている場合は、元の入力を確認してください。午後の会議は午後の配置に影響し、お昼の会は勤務人数を変えません。</p>
 <div class="review-days">{% for d in days %}<article class="panel review-day"><h3>{{ d.label }} {% if d.closed %}<span class="review-tag">{{ d.closed }}</span>{% endif %}</h3>
 <dl><dt>午前の医師</dt><dd>{{ d.doctors.am|join('・') if d.doctors.am is defined and d.doctors.am else ('登録なし（0人）' if d.doctors.am is defined else '未登録') }}</dd>
 <dt>午後の医師</dt><dd>{% if d.friday %}<span class="hint">金曜午後は診療なし</span><br>{% endif %}{{ d.doctors.pm|join('・') if d.doctors.pm is defined and d.doctors.pm else ('登録なし（0人）' if d.doctors.pm is defined else '未登録') }}</dd>
-<dt>午後の会議</dt><dd>{% for m in d.meetings %}<div class="review-meeting"><strong>{{ m.title }}</strong><br>参加者：{{ m.participants|join('・') or '未登録' }}</div>{% else %}<span class="hint">登録なし</span>{% endfor %}</dd></dl></article>{% endfor %}</div></section>
+<dt>会議（昼・午後）</dt><dd>{% for m in d.meetings %}<div class="review-meeting"><strong>{{ m.title }}</strong><br>参加者：{{ m.participants|join('・') or '未登録' }}</div>{% else %}<span class="hint">登録なし</span>{% endfor %}</dd></dl></article>{% endfor %}</div></section>
 <section id="helper-inputs"><div class="review-heading"><h2>ヘルプの来院予定</h2><a href="{{ url_for('help_availability',month=month) }}">来院予定を修正する →</a></div>
 <p class="hint">登録済みの来院予定です。不足の解消や担当可能な業務を判定する一覧ではありません。</p>
 <ul class="review-visits">{% set state=namespace(found=false) %}{% for d in days %}{% if d.visits %}{% set state.found=true %}<li><strong>{{ d.label }}</strong>{% for v in d.visits %}<span>{{ v.name }}（{{ v.period }}）</span>{% endfor %}</li>{% endif %}{% endfor %}{% if not state.found %}<li>この月の来院予定は未登録です。</li>{% endif %}</ul></section>

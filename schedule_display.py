@@ -1,3 +1,5 @@
+from meeting_rules import is_noon
+from staff_preferences import roster_notices, LOCAL_WORK
 """保存データや勤務条件を変えず、Excel見本に寄せて月間表を整形する。"""
 from datetime import date
 from scheduler_engine import rest_units
@@ -15,7 +17,7 @@ def monthly_display(days, people, grid, monthly=None, targets=None, shortages=No
         headers.append(dict(date=day, number=parsed.day, weekday="月火水木金土日"[parsed.weekday()],
                             closed=parsed.weekday() == 6 or day in monthly.get("closures", {}),
                             saturday=parsed.weekday() == 5,
-                            meetings=[m["title"] for m in monthly.get("meetings", []) if m["date"] == day],
+                            meetings=[("昼：" if is_noon(m) else "")+m["title"] for m in monthly.get("meetings", []) if m["date"] == day],
                             doctors_am=([] if parsed.weekday() == 6 or day in monthly.get("closures", {}) else (doctor_plans or {}).get(day, {}).get("am")),
                             doctors_pm=([] if parsed.weekday() in (4,6) or day in monthly.get("closures", {}) else (doctor_plans or {}).get(day, {}).get("pm"))))
     comparison_wishes = dict(comparison_inputs.get("wishes", {})) if comparison_inputs is not None else {}
@@ -98,7 +100,8 @@ def monthly_display(days, people, grid, monthly=None, targets=None, shortages=No
                     and (record.get("original_wish") in ("full",half) or record.get("original_paid") in ("full",half))
                     for record in records)
                 for h,half in enumerate(("am","pm")))
-            cells.append(dict(agreed_work=agreed_work,pair=pair,label=label, detail=detail, hint=hint, kind=kind, requests=requests,
+            noon_titles=[m["title"] for m in monthly.get("meetings",[]) if is_noon(m) and m["date"]==day and str(person["id"]) in m["participants"] and any(c in LOCAL_WORK for c in pair)]
+            cells.append(dict(noon_titles=noon_titles,agreed_work=agreed_work,pair=pair,label=label, detail=detail, hint=hint, kind=kind, requests=requests,
                               request_segments=request_segments, has_request=bool(requests),
                               adjustment_label=adjustment_label, adjustment_hint=adjustment_hint,
                               request_hint="、".join(item["hint"] for item in requests)))
@@ -145,7 +148,7 @@ def monthly_display(days, people, grid, monthly=None, targets=None, shortages=No
             visits.append(dict(name=p["name"],role="検" if p["role"]=="technician" else "看",
                                period="全日" if am and pm else "午前" if am else "午後"))
         requested_help.append(visits)
-    return dict(requested_help=requested_help,has_requested_help=any(requested_help),days=headers, rows=rows, deficits=deficit_rows, has_shortages=bool(shortages), comparison_available=comparison_inputs is not None, doctors_available=doctor_plans is not None)
+    return dict(notices=roster_notices(days,people,grid,monthly,doctor_plans),requested_help=requested_help,has_requested_help=any(requested_help),days=headers, rows=rows, deficits=deficit_rows, has_shortages=bool(shortages), comparison_available=comparison_inputs is not None, doctors_available=doctor_plans is not None)
 
 
 

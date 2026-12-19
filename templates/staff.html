@@ -24,7 +24,7 @@
         <td>{{ '看護師' if person.role == 'nurse' else '検査技師' }}</td>
         <td>{{ '非常勤' if person.employment == 'part' else '常勤' }}</td>
         <td>{% for area, label in [('A','A：受付'),('B','B：診察室'),('C','C：検査室')] %}{% if area in person.allowed_areas %}{{ label }} {% endif %}{% endfor %}</td>
-        <td>{{ ('はい' if person.veteran else 'いいえ') if person.role == 'nurse' else '対象外' }}</td>
+        <td>{{ ('大ベテラン' if person.senior|default(false) else 'はい' if person.veteran else 'いいえ') if person.role == 'nurse' else '対象外' }}</td>
         <td><a href="{{ url_for('staff_settings', edit=person.id) }}#staff-form" aria-label="{{ person.name }}を編集">編集</a> ／ <a href="{{ url_for('staff_delete', staff_id=person.id, month=ui_month) }}" aria-label="{{ person.name }}の削除を確認">削除</a></td>
       </tr>{% endfor %}</tbody>
     </table></div>

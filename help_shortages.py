@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 
 def conditions_hash(snapshot):
     values={key:value for key,value in snapshot.items() if key!="help_availability"}
-    if values.get("rules_version")==20:
+    if values.get("rules_version") in (20,21):
         values["rules_version"]=19
     values["staff"]=[{key:value for key,value in p.items() if key!="advance_help"} for p in snapshot["staff"] if not p["is_help"]]
     return hashlib.sha256(json.dumps(values,ensure_ascii=False,sort_keys=True).encode()).hexdigest()

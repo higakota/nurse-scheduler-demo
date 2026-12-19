@@ -1,7 +1,7 @@
 """Calendar attendance editing, preserving all unrelated monthly input."""
 from copy import deepcopy
 import secrets
-from meeting_rules import check_meeting_overlap
+from meeting_rules import check_meeting_overlap, is_noon
 
 
 def attendance_choices(data, preview):
@@ -9,8 +9,8 @@ def attendance_choices(data, preview):
     imported = {m.get("import_source") for m in data["meetings"]}
     for index, meeting in enumerate(data["meetings"]):
         result.setdefault(meeting["date"], []).append(dict(
-            key="saved:"+meeting.get("id","legacy-"+str(index)), title=meeting.get("title","??"),
-            participants=meeting["participants"], candidate=False))
+            key="saved:"+meeting.get("id","legacy-"+str(index)), title=("昼：" if is_noon(meeting) else "")+meeting.get("title","??"),
+            participants=meeting["participants"], period=meeting.get("period","pm"), candidate=False))
     for item in (preview or {}).get("extras", {}).get("meetings", []):
         if item.get("date") and item["id"] not in imported:
             result.setdefault(item["date"], []).append(dict(

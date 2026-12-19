@@ -38,7 +38,7 @@ def staff_settings():
     if "csrf_token" not in session:
         session["csrf_token"] = secrets.token_hex(32)
     error = None
-    values = {"name": "", "role": "nurse", "employment": "full", "veteran": False, "is_help": False, "allowed_areas": "ABC", "advance_help": False}
+    values = {"name": "", "role": "nurse", "employment": "full", "veteran": False, "is_help": False, "allowed_areas": "ABC", "advance_help": False, "senior": False}
     edit_id = request.args.get("edit", type=int)
     db = connect_db()
     try:
@@ -55,7 +55,8 @@ def staff_settings():
                 "name": request.form.get("name", "").strip(),
                 "role": request.form.get("role", ""),
                 "employment": request.form.get("employment", ""),
-                "veteran": request.form.get("veteran") == "1",
+                "veteran": request.form.get("veteran") == "1" or request.form.get("senior") == "1",
+                "senior": request.form.get("senior") == "1" and request.form.get("role") == "nurse",
                 "is_help": request.form.get("is_help") == "1",
                 "allowed_areas": "ABC",
                 "advance_help": request.form.get("advance_help")=="1" and request.form.get("is_help")=="1",
@@ -88,14 +89,14 @@ def staff_settings():
             ).fetchone() is None:
                 abort(404)
             if error is None:
-                data = (values["name"], values["role"], values["employment"], int(values["veteran"]), int(values["is_help"]), values["allowed_areas"], int(values["advance_help"]))
+                data = (values["name"], values["role"], values["employment"], int(values["veteran"]), int(values["is_help"]), values["allowed_areas"], int(values["advance_help"]), int(values["senior"]))
                 if edit_id is None:
                     from staff_deletion import next_staff_id
                     db.execute("BEGIN IMMEDIATE")
                     new_id = next_staff_id(db)
-                    db.execute("INSERT INTO staff (id, name, role, employment, veteran, is_help, allowed_areas, advance_help) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (new_id,) + data)
+                    db.execute("INSERT INTO staff (id, name, role, employment, veteran, is_help, allowed_areas, advance_help, senior) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (new_id,) + data)
                 else:
-                    db.execute("UPDATE staff SET name=?, role=?, employment=?, veteran=?, is_help=?, allowed_areas=?, advance_help=? WHERE id=?", data + (edit_id,))
+                    db.execute("UPDATE staff SET name=?, role=?, employment=?, veteran=?, is_help=?, allowed_areas=?, advance_help=?, senior=? WHERE id=?", data + (edit_id,))
                 if update_weekly:
                     db.execute("UPDATE staff SET weekly_limit_units=? WHERE id=?",(weekly_limit,new_id if edit_id is None else edit_id))
                 db.commit()

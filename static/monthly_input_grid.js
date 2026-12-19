@@ -40,7 +40,7 @@ if(attendanceDialog){
   document.querySelectorAll("[data-attendance-person]").forEach(button=>{
    const pid=button.dataset.attendancePerson,day=button.dataset.attendanceDay;
    const picked=selection(pid,day);button.replaceChildren();
-   for(const key of picked){const item=(days[day]||[]).find(item=>item.key===key);if(item){const span=document.createElement("span");span.className="input-participating";span.title=item.title;span.textContent="会";button.append(span);}}
+   for(const key of picked){const item=(days[day]||[]).find(item=>item.key===key);if(item){const span=document.createElement("span");span.className="input-participating";span.title=item.title;span.textContent=item.period==="noon"?"昼":"会";button.append(span);}}
    button.classList.toggle("is-dirty",Object.hasOwn(changes,pid+"_"+day));
   });
   const count=Object.keys(changes).length;

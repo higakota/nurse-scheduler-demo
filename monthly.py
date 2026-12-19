@@ -2,7 +2,7 @@
 import calendar
 import hashlib
 from leave_and_history import absence_warnings
-from meeting_rules import checked_times, check_meeting_overlap
+from meeting_rules import checked_times, check_meeting_overlap, is_noon, noon_input_warnings
 import json
 import re
 from datetime import date
@@ -196,9 +196,10 @@ def register_monthly(app, connect_db):
                         error = "会議の参加者を選択してください。"
                     else:
                         try:
-                            start, end = checked_times(request.form.get("start", (existing or {}).get("start", "")), request.form.get("end", (existing or {}).get("end", "")))
+                            period = request.form.get("period", (existing or {}).get("period", "pm"))
+                            start, end = checked_times(request.form.get("start", (existing or {}).get("start", "")), request.form.get("end", (existing or {}).get("end", "")), period)
                             proposed = dict(existing or {}, id=existing["id"] if existing else secrets.token_hex(8),
-                                            date=meeting_date, title=title, participants=participants, start=start, end=end)
+                                            date=meeting_date, title=title, participants=participants, start=start, end=end, period=period)
                             check_meeting_overlap(data["meetings"], proposed, exclude=existing["id"] if existing else None)
                             if existing:
                                 existing.update(proposed)
@@ -211,7 +212,7 @@ def register_monthly(app, connect_db):
                     if not meeting:
                         abort(404)
                     try:
-                        start, end = checked_times(request.form.get("start", ""), request.form.get("end", ""))
+                        start, end = checked_times(request.form.get("start", ""), request.form.get("end", ""), meeting.get("period", "pm"))
                         if not start:
                             raise ValueError("開催時間を指定してください。")
                         proposed = dict(meeting, start=start, end=end)
@@ -246,12 +247,13 @@ def register_monthly(app, connect_db):
                 if meeting["date"] in data["closures"]:
                     warnings.append(meeting["date"] + "：休診日に会議があります。入力の見直しが必要です。")
                 for person_id in meeting["participants"]:
-                    if data["wishes"].get(person_id + "_" + meeting["date"]) in ("full", "pm"):
+                    if not is_noon(meeting) and data["wishes"].get(person_id + "_" + meeting["date"]) in ("full", "pm"):
                         warnings.append(meeting["date"] + " " + names.get(person_id, "未登録スタッフ") + "：希望休と会議が重なっています。希望休を優先し、この時間帯は会議に出席しません。")
             if db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='leave_history'").fetchone():
                 leave_row = db.execute("SELECT data FROM leave_history WHERE month=?", (month,)).fetchone()
                 if leave_row:
                     warnings.extend(absence_warnings(json.loads(leave_row["data"])["leaves"], data, names))
+            warnings.extend(noon_input_warnings(data,absence_data["leaves"],names))
             for index, meeting in enumerate(data["meetings"]):
                 for other in data["meetings"][:index]:
                     try:
@@ -266,5 +268,5 @@ def register_monthly(app, connect_db):
         absence_weeks = [[day if day.month == number else None for day in week] for week in calendar.Calendar(firstweekday=6).monthdatescalendar(year, number)]
         from meeting_attendance import attendance_choices
         return render_template("monthly.html", advance_visits=advance_visits, advance_people=advance_people, help_fingerprint=help_fingerprint, attendance_days=attendance_choices(data,event_preview), input_doctors=input_doctors, settings_fingerprint=settings_fingerprint, absence_weeks=absence_weeks, absence_leaves=absence_data["leaves"], absence_fingerprint=absence_fingerprint, event_preview=event_preview, extra_staff=staff, month=month, days=days, staff=staff, data=data, names=names,
-                               error=error, warnings=warnings, saved=request.method == "GET" and request.args.get("saved") == "1",
+                               error=error, warnings=list(dict.fromkeys(warnings)), saved=request.method == "GET" and request.args.get("saved") == "1",
                                weekdays="月火水木金土日")

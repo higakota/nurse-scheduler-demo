@@ -64,6 +64,14 @@ Windows 11での起動ブロックを受け、署名済み公式PythonとPC内�
 
 [コードを追って説明する3つの改善](docs/explain-the-code.md) ／ [勤務と希望の比較](docs/screenshots/roster.png) ／ [印刷用表示](docs/screenshots/print.png)
 
+## 2026年12月の追加改善
+
+- 大ベテランに指定した看護師を、診療のある午前・午後それぞれで1人以上優先配置。配置できない時間帯は、人数不足と区別して表示します。
+- お昼の会を午後の会議と分け、勤務人数を減らさず記録。全日休みの人は出席扱いにせず、警告を表示します。
+- 既存の希望休・有給等を保護し、旧DB・旧バックアップも移行できるようにしています。
+
+[勤務ルール](docs/scheduling-rules.md)／[追加テスト](tests/test_senior_noon.py)／[使用者PCの更新方法](docs/python-install.md)
+
 ## 成果画像と開発を通じて学んだこと
 
 [成果画像11枚を見る（不足確認・ヘルプ登録など）](docs/results.md)

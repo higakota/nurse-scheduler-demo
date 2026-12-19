@@ -1,3 +1,4 @@
+from meeting_rules import is_noon, noon_input_warnings
 """有給の登録と、初回導入時の前月末勤務入力。勤務表は自動作成しない。"""
 import calendar
 import hashlib
@@ -41,15 +42,15 @@ def absence_warnings(leaves, monthly, names):
             messages.append(label + "：休診日と有給が重なっています。休日日数の扱いを確認してください。")
         if period in ("full", "pm"):
             for meeting in monthly.get("meetings", []):
-                if meeting["date"] == day and staff_id in meeting["participants"]:
+                if not is_noon(meeting) and meeting["date"] == day and staff_id in meeting["participants"]:
                     messages.append(label + "：有給と午後の会議参加が重なっています。有給を優先し、この時間帯は会議に出席しません。")
     for kind,label in (("summer","夏季休暇"),("support","あおば支援")):
         for key,period in monthly.get(kind,{}).items():
             staff_id,day=key.split("_",1)
             for meeting in monthly.get("meetings",[]):
-                if meeting["date"]==day and staff_id in meeting["participants"] and period in ("full","pm"):
+                if not is_noon(meeting) and meeting["date"]==day and staff_id in meeting["participants"] and period in ("full","pm"):
                     messages.append(day+" "+names.get(staff_id,"未登録スタッフ")+"："+label+"を優先し、会議には出席しません。")
-    return messages
+    return list(dict.fromkeys(messages + noon_input_warnings(monthly,leaves,names)))
 
 
 def register_leave_and_history(app, connect_db):

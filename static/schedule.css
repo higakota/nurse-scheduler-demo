@@ -258,3 +258,5 @@
  .print-sheet .paper-schedule.comparison-enabled .paper-grid .paper-duty-row td.has-request{background:#fff}
  .print-sheet .paper-schedule.comparison-enabled .paper-request-row .request-entry{color:#172c32}
 }
+
+.noon-meeting{display:block;font-size:10px;color:#206c5b;line-height:1.2}

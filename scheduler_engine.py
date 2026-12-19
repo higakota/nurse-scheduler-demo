@@ -8,8 +8,9 @@ from doctor_import import IMPORT_VERSION
 from help_limits import nurse_helper_excess, planned_helper_roles
 
 from leave_and_history import trailing_full_days
-from meeting_rules import checked_times, check_meeting_overlap
+from meeting_rules import checked_times, check_meeting_overlap, is_noon, noon_absent
 from weekly_rules import build_weekly, work_units, weekly_summary
+from staff_preferences import senior_missing, improve_senior, roster_notices
 
 WORK = {"A", "B", "C", "D", "M", "O", "T"}
 
@@ -93,6 +94,10 @@ def prepare(snapshot, use_help=False, allow_nurse_help=True):
         active=[]
         for pid in meeting["participants"]:
             key=str(pid)+"_"+meeting["date"]
+            if is_noon(meeting):
+                if not noon_absent(monthly,leaves,pid,meeting["date"]):
+                    active.append(pid)
+                continue
             if not any(values.get(key) in ("full","pm") for values in (wishes,leaves,summer,support)):
                 active.append(pid)
         return dict(meeting,participants=active)
@@ -107,12 +112,12 @@ def prepare(snapshot, use_help=False, allow_nurse_help=True):
         elif not set(meeting["participants"]) <= {str(p["id"]) for p in people}:
             errors.append(day + "：会議の参加者にヘルプが含まれています。来院予定を確認し、ヘルプ込みの再作成を選んでください。")
         try:
-            checked_times(meeting.get("start", ""), meeting.get("end", ""))
+            checked_times(meeting.get("start", ""), meeting.get("end", ""), meeting.get("period", "pm"))
             for old in meetings[:index]:
                 check_meeting_overlap([attending(old)], attending(meeting))
         except ValueError as exc:
             errors.append(day + "：" + str(exc))
-        if meeting.get("start") and meeting.get("end"):
+        if not is_noon(meeting) and meeting.get("start") and meeting.get("end"):
             for person in staff:
                 if str(person["id"]) not in attending(meeting)["participants"]:
                     continue
@@ -123,7 +128,8 @@ def prepare(snapshot, use_help=False, allow_nurse_help=True):
                     latest = "17:00"
                 if meeting["start"] < earliest or meeting["end"] > latest:
                     errors.append(day + " " + person["name"] + "：会議時刻が通常の午後勤務時間の範囲外です。時間外勤務の扱いは未確認のため作成を止めています。")
-        meeting_people.setdefault(day, set()).update(meeting["participants"])
+        if not is_noon(meeting):
+            meeting_people.setdefault(day, set()).update(meeting["participants"])
     requirements, options = [], []
     for day_index, day_text in enumerate(days):
         day = date.fromisoformat(day_text)
@@ -262,7 +268,7 @@ def prepare(snapshot, use_help=False, allow_nurse_help=True):
                 break
         attendance_tails.append(attending)
     return dict(month=month, days=days, people=people, regular=regular, targets=tuple(targets), requirements=requirements,
-                options=options, requested_half_rests={
+                options=options, senior_enabled=any(p.get("senior") and p["role"]=="nurse" for p in staff), monthly=monthly, doctor_plans=snapshot.get("doctor_plans"), requested_half_rests={
                     (d,i) for d,day in enumerate(days) for i,p in enumerate(people)
                     if wishes.get(str(p["id"])+"_"+day) in ("am","pm")
                 }, weekly=weekly, local_tech=local_tech, helper_tech=helper_tech, technician_exceptions=exceptions, tails=tuple(tails), attendance_tails=tuple(attendance_tails), errors=list(dict.fromkeys(errors)), shortages=shortages)
@@ -619,6 +625,7 @@ def _generate(snapshot, use_help=False, seconds=10, allow_nurse_help=True, parti
                     sum(p[2][i] and runs[i] >= 5 for i in range(n)),
                     sum(p[3][i] and attendance[i] >= 6 for i in range(n)),
                     sum(automatic_half_rest(problem,d,i,pair) for i,pair in enumerate(p[0])) if whole_rest_first else 0,
+                    senior_missing(problem,d,p[0]),
                     p[4],
                     sum((p[1][k] - desired[k])**2 for k in range(width)),
                     sum(automatic_half_rest(problem,d,i,pair) for i,pair in enumerate(p[0])),
@@ -693,6 +700,9 @@ def finish_policy(result, limit):
     result["experimental"]=False
     result["max_full_days"]=max(result.get("problem",{}).get("full_day_limits",[limit]),default=limit)
     if result.get("grid") is not None:
+        problem = result["problem"]
+        result["grid"] = improve_senior(problem, result["grid"], partial=result["status"]=="draft", maximum=result["max_full_days"])
+        result["messages"].extend(roster_notices(problem["days"], problem["people"], result["grid"], problem.get("monthly",{}), problem.get("doctor_plans"), senior_enabled=problem.get("senior_enabled")))
         result["six_day_runs"]=six_day_runs(result["problem"],result["grid"])
         result["messages"].append("原則5連勤以内で、人員不足時はヘルプを先に検討します。公休・希望休・有給等から本人の6連勤が必須の場合だけ、その人に6連勤を許容します。7連勤以上は禁止です。")
         for run in result["problem"].get("compulsory_six_runs",[]):
